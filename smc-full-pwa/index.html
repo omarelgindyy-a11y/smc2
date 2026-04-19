@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="theme-color" content="#1D9E75"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="SMC"/>
+  <meta name="description" content="SMC Task Management System"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+  <title>SMC</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;font-family:-apple-system,'Segoe UI',system-ui,sans-serif}
+    body{background:#f5f5f3;color:#1a1a1a;min-height:100vh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+
+    /* SCREENS */
+    .screen{display:none;min-height:100vh}
+    .screen.active{display:block}
+
+    /* ── LOGIN ── */
+    .login-page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.25rem;background:#f5f5f3}
+    .login-card{background:#fff;border:0.5px solid rgba(0,0,0,0.09);border-radius:20px;padding:2rem 1.5rem;width:100%;max-width:380px}
+    .login-logo{width:60px;height:60px;border-radius:16px;background:#1D9E75;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;margin:0 auto 1.25rem;letter-spacing:1px}
+    .login-title{font-size:22px;font-weight:600;text-align:center;color:#1a1a1a;margin-bottom:4px}
+    .login-sub{font-size:13px;color:#999;text-align:center;margin-bottom:1.75rem}
+    .field{margin-bottom:1rem}
+    .field label{font-size:12px;font-weight:500;color:#666;display:block;margin-bottom:5px}
+    .field input{width:100%;padding:12px 14px;border:0.5px solid rgba(0,0,0,0.16);border-radius:10px;background:#f5f5f3;color:#1a1a1a;font-size:15px;outline:none;font-family:inherit;transition:border 0.15s;-webkit-appearance:none}
+    .field input:focus{border-color:#1D9E75;background:#fff}
+    .login-btn{width:100%;padding:13px;border-radius:12px;background:#1D9E75;border:none;color:#fff;font-size:15px;font-weight:600;cursor:pointer;margin-top:0.25rem;transition:opacity 0.15s;font-family:inherit;-webkit-tap-highlight-color:transparent}
+    .login-btn:active{opacity:0.82}
+    .login-err{font-size:13px;color:#A32D2D;background:#FCEBEB;border-radius:10px;padding:10px 14px;margin-bottom:1rem;display:none;text-align:center}
+    .login-hint{margin-top:1.25rem;background:#f5f5f3;border-radius:10px;padding:12px 14px}
+    .login-hint p{font-size:12px;color:#666;margin-bottom:4px;line-height:1.6}
+    .login-hint b{color:#1a1a1a}
+
+    /* ── SHARED NAV ── */
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#fff;border-bottom:0.5px solid rgba(0,0,0,0.09);position:sticky;top:0;z-index:10}
+    .topbar-left{display:flex;align-items:center;gap:10px}
+    .t-logo{width:34px;height:34px;border-radius:9px;background:#1D9E75;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;letter-spacing:0.5px}
+    .t-name{font-size:16px;font-weight:600;color:#1a1a1a}
+    .t-role{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500}
+    .role-admin{background:#E6F1FB;color:#0C447C}
+    .role-user{background:#EAF3DE;color:#3B6D11}
+    .topbar-right{display:flex;align-items:center;gap:8px}
+    .t-username{font-size:13px;color:#666}
+    .logout-btn{font-size:12px;padding:6px 13px;border:0.5px solid rgba(0,0,0,0.14);border-radius:20px;background:transparent;color:#666;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent}
+    .logout-btn:active{background:#f5f5f3}
+
+    /* ── PAGE CONTENT ── */
+    .page-content{padding:1rem 1rem 5rem}
+
+    /* ── BOTTOM NAV (admin) ── */
+    .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:0.5px solid rgba(0,0,0,0.09);display:flex;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:10}
+    .bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;-webkit-tap-highlight-color:transparent;border:none;background:transparent;font-family:inherit}
+    .bn-icon{font-size:20px;line-height:1}
+    .bn-label{font-size:10px;color:#999;font-weight:500}
+    .bn-item.active .bn-label{color:#1D9E75}
+    .bn-item.active .bn-icon{filter:none}
+
+    /* ── STATS ── */
+    .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:1rem}
+    .stat-card{background:#fff;border:0.5px solid rgba(0,0,0,0.09);border-radius:14px;padding:14px}
+    .stat-num{font-size:26px;font-weight:600;color:#1a1a1a;line-height:1}
+    .stat-lbl{font-size:12px;color:#999;margin-top:3px}
+
+    /* ── CARDS ── */
+    .card{background:#fff;border:0.5px solid rgba(0,0,0,0.09);border-radius:16px;padding:1rem 1.1rem;margin-bottom:1rem}
+    .card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .card-title{font-size:12px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:0.05em}
+
+    /* ── PROGRESS ── */
+    .prog-wrap{margin-bottom:1rem}
+    .prog-row{display:flex;justify-content:space-between;margin-bottom:6px}
+    .prog-lbl{font-size:13px;color:#666}
+    .prog-pct{font-size:13px;font-weight:600;color:#1a1a1a}
+    .prog-track{height:7px;background:#f0efed;border-radius:20px;overflow:hidden}
+    .prog-bar{height:100%;background:#1D9E75;border-radius:20px;transition:width 0.4s ease}
+
+    /* ── FORM ELEMENTS ── */
+    .finp,.fsel{width:100%;padding:11px 13px;border:0.5px solid rgba(0,0,0,0.14);border-radius:10px;background:#f5f5f3;color:#1a1a1a;font-size:14px;outline:none;font-family:inherit;-webkit-appearance:none;transition:border 0.15s}
+    .finp:focus,.fsel:focus{border-color:#1D9E75;background:#fff}
+    .form-row{display:grid;gap:8px;margin-bottom:8px}
+    .cols2{grid-template-columns:1fr 1fr}
+    .green-btn{padding:11px 18px;border-radius:10px;background:#1D9E75;border:none;color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+    .green-btn:active{opacity:0.82}
+    .outline-btn{padding:7px 14px;border:0.5px solid rgba(0,0,0,0.14);border-radius:20px;background:transparent;color:#666;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap}
+    .outline-btn:active{background:#f5f5f3}
+    .danger-btn{padding:7px 14px;border:0.5px solid #F7C1C1;border-radius:20px;background:transparent;color:#A32D2D;font-size:12px;cursor:pointer;font-family:inherit}
+
+    /* ── BADGES ── */
+    .badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px}
+    .b-admin{background:#E6F1FB;color:#0C447C}
+    .b-user{background:#EAF3DE;color:#3B6D11}
+    .b-high{background:#FCEBEB;color:#A32D2D}
+    .b-medium{background:#FAEEDA;color:#854F0B}
+    .b-low{background:#EAF3DE;color:#3B6D11}
+    .b-done{background:#EAF3DE;color:#3B6D11}
+    .b-pending{background:#FAEEDA;color:#854F0B}
+    .b-active{background:#EAF3DE;color:#3B6D11}
+    .b-inactive{background:#f0efed;color:#888}
+
+    /* ── TASK ITEMS ── */
+    .task-item{display:flex;align-items:flex-start;gap:12px;padding:13px 0;border-bottom:0.5px solid rgba(0,0,0,0.07)}
+    .task-item:last-child{border-bottom:none}
+    .chk{width:22px;height:22px;border:1.5px solid rgba(0,0,0,0.18);border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.2s;margin-top:1px;-webkit-tap-highlight-color:transparent}
+    .chk.done{background:#1D9E75;border-color:#1D9E75}
+    .chk.done::after{content:'';display:block;width:5px;height:9px;border:2px solid #fff;border-top:none;border-left:none;transform:rotate(45deg) translate(-1px,-1px)}
+    .task-body{flex:1;min-width:0}
+    .task-name{font-size:14px;color:#1a1a1a;line-height:1.4}
+    .task-name.done{text-decoration:line-through;color:#aaa}
+    .task-meta{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}
+    .cat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+    .task-time{font-size:11px;color:#aaa}
+    .del-x{width:24px;height:24px;border-radius:50%;border:none;background:transparent;color:#ccc;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;font-family:inherit;flex-shrink:0}
+    .del-x:active{background:#f5f5f3;color:#666}
+
+    /* ── USER TABLE ── */
+    .user-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:0.5px solid rgba(0,0,0,0.07)}
+    .user-row:last-child{border-bottom:none}
+    .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0}
+    .user-info{flex:1;min-width:0}
+    .user-name{font-size:14px;font-weight:500;color:#1a1a1a}
+    .user-un{font-size:12px;color:#999}
+    .user-actions{display:flex;gap:6px;align-items:center}
+
+    /* ── FILTER TABS ── */
+    .filter-tabs{display:flex;background:#f0efed;border-radius:10px;padding:3px;margin-bottom:1rem}
+    .f-tab{flex:1;font-size:13px;padding:7px;border:none;border-radius:8px;background:transparent;color:#888;cursor:pointer;font-family:inherit;transition:all 0.15s;-webkit-tap-highlight-color:transparent}
+    .f-tab.active{background:#fff;color:#1a1a1a;font-weight:500}
+
+    /* ── EMPTY ── */
+    .empty{text-align:center;padding:3rem 1rem;color:#bbb;font-size:14px}
+
+    /* ── SETTINGS ── */
+    .setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:0.5px solid rgba(0,0,0,0.07)}
+    .setting-row:last-child{border-bottom:none}
+    .setting-label{font-size:14px;font-weight:500;color:#1a1a1a}
+    .setting-sub{font-size:12px;color:#999;margin-top:2px}
+    .toggle{width:42px;height:24px;border-radius:20px;background:#1D9E75;cursor:pointer;position:relative;transition:background 0.2s;flex-shrink:0}
+    .toggle.off{background:#ddd}
+    .toggle-knob{width:20px;height:20px;border-radius:50%;background:#fff;position:absolute;top:2px;right:2px;transition:right 0.2s}
+    .toggle.off .toggle-knob{right:auto;left:2px}
+
+    /* ── COLLAPSIBLE ADD FORM ── */
+    .add-form-wrap{background:#f5f5f3;border-radius:12px;padding:12px;margin-bottom:12px;display:none}
+    .add-form-wrap.open{display:block}
+
+    /* ── INSTALL BANNER ── */
+    .install-banner{background:#1D9E75;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:10px}
+    .install-banner p{font-size:13px;line-height:1.4}
+    .install-banner small{font-size:11px;opacity:0.85}
+    .close-banner{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:0 4px;line-height:1;flex-shrink:0}
+
+    /* ── REPORT ── */
+    .report-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+    .report-bar-label{font-size:13px;color:#1a1a1a;min-width:48px}
+    .report-bar-track{flex:1;height:8px;background:#f0efed;border-radius:20px;overflow:hidden}
+    .report-bar-fill{height:100%;border-radius:20px;transition:width 0.4s}
+    .report-bar-val{font-size:12px;color:#999;min-width:30px;text-align:right}
+  </style>
+</head>
+<body>
+
+<!-- ═══ LOGIN ═══ -->
+<div id="loginScreen" class="screen active">
+  <div class="login-page">
+    <div class="login-card">
+      <div class="login-logo">SMC</div>
+      <div class="login-title">Welcome to SMC</div>
+      <div class="login-sub">Sign in to your account</div>
+      <div class="login-err" id="loginErr">Incorrect username or password</div>
+      <div class="field"><label>Username</label><input id="unInput" type="text" placeholder="Enter username" autocomplete="username" autocapitalize="none"/></div>
+      <div class="field"><label>Password</label><input id="pwInput" type="password" placeholder="Enter password" autocomplete="current-password"/></div>
+      <button class="login-btn" onclick="doLogin()">Sign in</button>
+      <div class="login-hint">
+        <p><b>Admin</b> — username: admin &nbsp;/&nbsp; password: admin123</p>
+        <p><b>User 1</b> — username: john &nbsp;/&nbsp; password: user123</p>
+        <p><b>User 2</b> — username: sara &nbsp;/&nbsp; password: user456</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN ═══ -->
+<div id="adminScreen" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="t-logo">SMC</div>
+      <div>
+        <div class="t-name">SMC Admin</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="t-role role-admin">Admin</span>
+      <span class="t-username" id="adminNameLabel"></span>
+      <button class="logout-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="page-content">
+    <div id="installBanner" style="display:none" class="install-banner">
+      <div><p>Install SMC on your phone!</p><small>Tap Share → Add to Home Screen</small></div>
+      <button class="close-banner" onclick="this.parentElement.style.display='none'">×</button>
+    </div>
+
+    <!-- Overview -->
+    <div id="aTab-overview">
+      <div class="stats-grid" id="adminStatsGrid"></div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">User progress</div></div>
+        <div id="adminUserProg"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Reports</div></div>
+        <div id="adminReports"></div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-title">Recent activity</div></div>
+        <div id="adminActivity"></div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="aTab-users" style="display:none">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">All users</div>
+          <button class="green-btn" onclick="toggleForm('addUserForm')" style="font-size:13px;padding:8px 14px">+ Add user</button>
+        </div>
+        <div class="add-form-wrap" id="addUserForm">
+          <div class="form-row cols2">
+            <input class="finp" id="newUN" placeholder="Username" autocapitalize="none"/>
+            <input class="finp" id="newPW" type="password" placeholder="Password"/>
+          </div>
+          <div class="form-row cols2">
+            <select class="fsel" id="newRole"><option value="user">User</option><option value="admin">Admin</option></select>
+            <button class="green-btn" onclick="addUser()">Create</button>
+          </div>
+        </div>
+        <div id="usersList"></div>
+      </div>
+    </div>
+
+    <!-- Tasks -->
+    <div id="aTab-tasks" style="display:none">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">All tasks</div>
+          <button class="green-btn" onclick="toggleForm('addAdminTaskForm')" style="font-size:13px;padding:8px 14px">+ Add task</button>
+        </div>
+        <div class="add-form-wrap" id="addAdminTaskForm">
+          <div class="form-row"><input class="finp" id="aTaskText" placeholder="Task description"/></div>
+          <div class="form-row cols2">
+            <select class="fsel" id="aTaskUser"></select>
+            <select class="fsel" id="aTaskPri"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select>
+          </div>
+          <div class="form-row cols2">
+            <select class="fsel" id="aTaskCat"><option value="work">Work</option><option value="personal">Personal</option><option value="health">Health</option><option value="learning">Learning</option></select>
+            <button class="green-btn" onclick="adminAddTask()">Add</button>
+          </div>
+        </div>
+        <div id="adminTasksList"></div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="aTab-settings" style="display:none">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px">System settings</div>
+        <div class="setting-row">
+          <div><div class="setting-label">App name</div><div class="setting-sub">Shown in header & login</div></div>
+          <input class="finp" style="width:110px" value="SMC"/>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label">User registration</div><div class="setting-sub">Allow new sign-ups</div></div>
+          <div class="toggle" id="regToggle" onclick="this.classList.toggle('off')"><div class="toggle-knob"></div></div>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label">Default priority</div><div class="setting-sub">For new tasks</div></div>
+          <select class="fsel" style="width:110px"><option>Medium</option><option>High</option><option>Low</option></select>
+        </div>
+        <div style="margin-top:1rem"><button class="green-btn">Save settings</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px">Danger zone</div>
+        <div class="setting-row">
+          <div><div class="setting-label">Clear all done tasks</div><div class="setting-sub">Permanently remove completed tasks</div></div>
+          <button class="danger-btn" onclick="clearAllDone()">Clear</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-label">Reset all data</div><div class="setting-sub">Wipes all tasks and users</div></div>
+          <button class="danger-btn" onclick="if(confirm('Reset all data?')){TASKS=[];renderAdminTab(currentAdminTab)}">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <button class="bn-item active" id="bn-overview" onclick="switchAdminTab('overview',this)">
+      <span class="bn-icon">⊞</span><span class="bn-label">Overview</span>
+    </button>
+    <button class="bn-item" id="bn-users" onclick="switchAdminTab('users',this)">
+      <span class="bn-icon">👤</span><span class="bn-label">Users</span>
+    </button>
+    <button class="bn-item" id="bn-tasks" onclick="switchAdminTab('tasks',this)">
+      <span class="bn-icon">✓</span><span class="bn-label">Tasks</span>
+    </button>
+    <button class="bn-item" id="bn-settings" onclick="switchAdminTab('settings',this)">
+      <span class="bn-icon">⚙</span><span class="bn-label">Settings</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══ USER ═══ -->
+<div id="userScreen" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="t-logo">SMC</div>
+      <div class="t-name">My Tasks</div>
+    </div>
+    <div class="topbar-right">
+      <span class="t-role role-user">User</span>
+      <span class="t-username" id="userNameLabel"></span>
+      <button class="logout-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+  <div class="page-content">
+    <div class="stats-grid" id="userStatsGrid"></div>
+    <div class="prog-wrap">
+      <div class="prog-row"><span class="prog-lbl">Today's progress</span><span class="prog-pct" id="uPct">0%</span></div>
+      <div class="prog-track"><div class="prog-bar" id="uProgBar" style="width:0%"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr"><div class="card-title">Add a task</div></div>
+      <div class="form-row"><input class="finp" id="uTaskInp" placeholder="What do you need to do?" /></div>
+      <div class="form-row cols2">
+        <select class="fsel" id="uTaskPri"><option value="medium">Medium</option><option value="high">High</option><option value="low">Low</option></select>
+        <select class="fsel" id="uTaskCat"><option value="work">Work</option><option value="personal">Personal</option><option value="health">Health</option><option value="learning">Learning</option></select>
+      </div>
+      <button class="green-btn" style="width:100%" onclick="userAddTask()">+ Add task</button>
+    </div>
+    <div class="filter-tabs">
+      <button class="f-tab active" onclick="setUFilter('all',this)">All</button>
+      <button class="f-tab" onclick="setUFilter('pending',this)">Pending</button>
+      <button class="f-tab" onclick="setUFilter('done',this)">Done</button>
+    </div>
+    <div id="userTaskList"></div>
+  </div>
+</div>
+
+<script>
+const CAT_COLORS={work:'#378ADD',personal:'#D4537E',health:'#1D9E75',learning:'#7F77DD'};
+
+let USERS=[
+  {id:1,username:'admin',password:'admin123',role:'admin',name:'Admin',active:true},
+  {id:2,username:'john',password:'user123',role:'user',name:'John',active:true},
+  {id:3,username:'sara',password:'user456',role:'user',name:'Sara',active:true},
+];
+let TASKS=[
+  {id:1,text:'Review Q3 reports',priority:'high',cat:'work',done:false,userId:2,time:'9:00 AM'},
+  {id:2,text:'Team standup',priority:'medium',cat:'work',done:true,userId:2,time:'10:00 AM'},
+  {id:3,text:'Update documentation',priority:'low',cat:'work',done:false,userId:3,time:'2:00 PM'},
+  {id:4,text:'30 min walk',priority:'low',cat:'health',done:true,userId:3,time:'7:00 AM'},
+  {id:5,text:'Read design patterns',priority:'medium',cat:'learning',done:false,userId:2,time:'8:00 PM'},
+];
+let nextId=6;
+let currentUser=null;
+let currentAdminTab='overview';
+let uFilter='all';
+
+function save(){try{localStorage.setItem('smc_data',JSON.stringify({USERS,TASKS,nextId}));}catch(e){}}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('smc_data'));
+    if(d){USERS=d.USERS;TASKS=d.TASKS;nextId=d.nextId;}
+  }catch(e){}
+}
+
+/* ── LOGIN ── */
+function doLogin(){
+  const un=document.getElementById('unInput').value.trim();
+  const pw=document.getElementById('pwInput').value.trim();
+  const user=USERS.find(u=>u.username===un&&u.password===pw&&u.active);
+  const err=document.getElementById('loginErr');
+  if(!user){err.style.display='block';return;}
+  err.style.display='none';
+  currentUser=user;
+  showScreen(user.role==='admin'?'adminScreen':'userScreen');
+  if(user.role==='admin'){
+    document.getElementById('adminNameLabel').textContent=user.name;
+    renderAdminTab('overview');
+  } else {
+    document.getElementById('userNameLabel').textContent=user.name;
+    renderUser();
+  }
+  checkInstallBanner();
+}
+
+function doLogout(){
+  currentUser=null;
+  showScreen('loginScreen');
+  document.getElementById('unInput').value='';
+  document.getElementById('pwInput').value='';
+}
+
+document.getElementById('pwInput').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+document.getElementById('unInput').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function checkInstallBanner(){
+  if(/iphone|ipad|android/i.test(navigator.userAgent)&&!window.matchMedia('(display-mode: standalone)').matches){
+    const b=document.getElementById('installBanner');
+    if(b)b.style.display='flex';
+  }
+}
+
+/* ── ADMIN TABS ── */
+function switchAdminTab(tab,btn){
+  document.querySelectorAll('.bn-item').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAdminTab(tab);
+}
+
+function renderAdminTab(tab){
+  currentAdminTab=tab;
+  ['overview','users','tasks','settings'].forEach(t=>{
+    const el=document.getElementById('aTab-'+t);
+    if(el)el.style.display=t===tab?'block':'none';
+  });
+  if(tab==='overview')renderOverview();
+  if(tab==='users')renderUsers();
+  if(tab==='tasks')renderAdminTasks();
+}
+
+function renderOverview(){
+  const total=TASKS.length,done=TASKS.filter(t=>t.done).length;
+  const users=USERS.filter(u=>u.role==='user');
+  document.getElementById('adminStatsGrid').innerHTML=`
+    <div class="stat-card"><div class="stat-num">${USERS.length}</div><div class="stat-lbl">Total users</div></div>
+    <div class="stat-card"><div class="stat-num">${users.length}</div><div class="stat-lbl">Regular users</div></div>
+    <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-lbl">Total tasks</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#1D9E75">${done}</div><div class="stat-lbl">Completed</div></div>
+  `;
+
+  document.getElementById('adminUserProg').innerHTML=users.map(u=>{
+    const ut=TASKS.filter(t=>t.userId===u.id);
+    const ud=ut.filter(t=>t.done).length;
+    const pct=ut.length?Math.round(ud/ut.length*100):0;
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:13px;color:#1a1a1a;font-weight:500">${u.name}</span>
+        <span style="font-size:12px;color:#999">${ud}/${ut.length} tasks · ${pct}%</span>
+      </div>
+      <div class="prog-track"><div class="prog-bar" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+
+  const cats=Object.keys(CAT_COLORS);
+  const maxCat=Math.max(1,...cats.map(c=>TASKS.filter(t=>t.cat===c).length));
+  document.getElementById('adminReports').innerHTML=`
+    <div style="margin-bottom:8px;font-size:12px;color:#999;font-weight:500">Tasks by category</div>`+
+    cats.map(c=>{
+      const count=TASKS.filter(t=>t.cat===c).length;
+      const pct=Math.round(count/maxCat*100);
+      return `<div class="report-bar-row">
+        <span class="report-bar-label" style="color:#1a1a1a">${c.charAt(0).toUpperCase()+c.slice(1)}</span>
+        <div class="report-bar-track"><div class="report-bar-fill" style="width:${pct}%;background:${CAT_COLORS[c]}"></div></div>
+        <span class="report-bar-val">${count}</span>
+      </div>`;
+    }).join('');
+
+  const recent=TASKS.slice(-5).reverse();
+  document.getElementById('adminActivity').innerHTML=recent.length?recent.map(t=>{
+    const u=USERS.find(u=>u.id===t.userId);
+    return `<div class="task-item" style="padding:10px 0">
+      <div class="cat-dot" style="background:${CAT_COLORS[t.cat]||'#888'};margin-top:4px;width:8px;height:8px;flex-shrink:0"></div>
+      <div class="task-body">
+        <div class="task-name">${t.text}</div>
+        <div class="task-meta"><span class="task-time">${u?u.name:''} · ${t.time}</span></div>
+      </div>
+      <span class="badge ${t.done?'b-done':'b-pending'}">${t.done?'done':'pending'}</span>
+    </div>`;
+  }).join(''):'<div class="empty">No activity yet</div>';
+}
+
+function renderUsers(){
+  document.getElementById('usersList').innerHTML=USERS.map(u=>`
+    <div class="user-row">
+      <div class="avatar" style="background:${u.role==='admin'?'#378ADD':'#1D9E75'}">${u.name[0]}</div>
+      <div class="user-info">
+        <div class="user-name">${u.name} <span class="badge ${u.role==='admin'?'b-admin':'b-user'}">${u.role}</span></div>
+        <div class="user-un">@${u.username} · ${TASKS.filter(t=>t.userId===u.id).length} tasks · <span style="color:${u.active?'#3B6D11':'#888'}">${u.active?'active':'inactive'}</span></div>
+      </div>
+      <div class="user-actions">
+        ${u.username!=='admin'?`
+          <button class="outline-btn" onclick="toggleUser(${u.id})">${u.active?'Disable':'Enable'}</button>
+          <button class="danger-btn" onclick="delUser(${u.id})">Remove</button>
+        `:'<span style="font-size:11px;color:#bbb">protected</span>'}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderAdminTasks(){
+  const sel=document.getElementById('aTaskUser');
+  if(sel)sel.innerHTML=USERS.filter(u=>u.role==='user').map(u=>`<option value="${u.id}">${u.name}</option>`).join('');
+  document.getElementById('adminTasksList').innerHTML=TASKS.length?TASKS.map(t=>{
+    const u=USERS.find(u=>u.id===t.userId);
+    return `<div class="task-item">
+      <div class="cat-dot" style="background:${CAT_COLORS[t.cat]||'#888'};margin-top:4px;width:8px;height:8px;flex-shrink:0"></div>
+      <div class="task-body">
+        <div class="task-name ${t.done?'done':''}">${t.text}</div>
+        <div class="task-meta">
+          <span class="task-time">${u?u.name:''}</span>
+          <span class="badge b-${t.priority}">${t.priority}</span>
+          <span class="badge ${t.done?'b-done':'b-pending'}">${t.done?'done':'pending'}</span>
+        </div>
+      </div>
+      <button class="del-x" onclick="adminDelTask(${t.id})">×</button>
+    </div>`;
+  }).join(''):'<div class="empty">No tasks yet</div>';
+}
+
+function toggleForm(id){
+  const el=document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+function addUser(){
+  const un=document.getElementById('newUN').value.trim();
+  const pw=document.getElementById('newPW').value.trim();
+  const role=document.getElementById('newRole').value;
+  if(!un||!pw){alert('Please fill in all fields');return;}
+  if(USERS.find(u=>u.username===un)){alert('Username already exists');return;}
+  const name=un.charAt(0).toUpperCase()+un.slice(1);
+  USERS.push({id:Date.now(),username:un,password:pw,role,name,active:true});
+  document.getElementById('newUN').value='';
+  document.getElementById('newPW').value='';
+  save();renderUsers();
+}
+
+function toggleUser(id){
+  const u=USERS.find(u=>u.id===id);
+  if(u)u.active=!u.active;
+  save();renderUsers();
+}
+
+function delUser(id){
+  if(!confirm('Remove this user?'))return;
+  USERS=USERS.filter(u=>u.id!==id);
+  TASKS=TASKS.filter(t=>t.userId!==id);
+  save();renderUsers();
+}
+
+function adminAddTask(){
+  const text=document.getElementById('aTaskText').value.trim();
+  const userId=parseInt(document.getElementById('aTaskUser').value);
+  const priority=document.getElementById('aTaskPri').value;
+  const cat=document.getElementById('aTaskCat').value;
+  if(!text)return;
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes();
+  const time=`${h%12||12}:${m.toString().padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+  TASKS.push({id:nextId++,text,priority,cat,done:false,userId,time});
+  document.getElementById('aTaskText').value='';
+  save();renderAdminTasks();
+}
+
+function adminDelTask(id){
+  TASKS=TASKS.filter(t=>t.id!==id);
+  save();renderAdminTasks();
+}
+
+function clearAllDone(){
+  if(!confirm('Clear all completed tasks?'))return;
+  TASKS=TASKS.filter(t=>!t.done);
+  save();renderAdminTab(currentAdminTab);
+}
+
+/* ── USER ── */
+function renderUser(){
+  const my=TASKS.filter(t=>t.userId===currentUser.id);
+  const done=my.filter(t=>t.done).length;
+  const total=my.length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('userStatsGrid').innerHTML=`
+    <div class="stat-card"><div class="stat-num">${total}</div><div class="stat-lbl">Total</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#1D9E75">${done}</div><div class="stat-lbl">Done</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#BA7517">${total-done}</div><div class="stat-lbl">Remaining</div></div>
+    <div class="stat-card"><div class="stat-num">${pct}%</div><div class="stat-lbl">Progress</div></div>
+  `;
+  document.getElementById('uProgBar').style.width=pct+'%';
+  document.getElementById('uPct').textContent=pct+'%';
+
+  let visible=my;
+  if(uFilter==='pending')visible=my.filter(t=>!t.done);
+  if(uFilter==='done')visible=my.filter(t=>t.done);
+
+  const list=document.getElementById('userTaskList');
+  if(!visible.length){list.innerHTML='<div class="empty">No tasks here yet</div>';return;}
+  list.innerHTML=visible.map(t=>`
+    <div class="task-item">
+      <div class="chk${t.done?' done':''}" onclick="userToggle(${t.id})"></div>
+      <div class="task-body">
+        <div class="task-name${t.done?' done':''}">${t.text}</div>
+        <div class="task-meta">
+          <div class="cat-dot" style="background:${CAT_COLORS[t.cat]||'#888'}"></div>
+          <span class="task-time">${t.time}</span>
+          <span class="badge b-${t.priority}">${t.priority}</span>
+        </div>
+      </div>
+      <button class="del-x" onclick="userDel(${t.id})">×</button>
+    </div>
+  `).join('');
+}
+
+function userAddTask(){
+  const text=document.getElementById('uTaskInp').value.trim();
+  if(!text)return;
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes();
+  const time=`${h%12||12}:${m.toString().padStart(2,'0')} ${h>=12?'PM':'AM'}`;
+  TASKS.push({id:nextId++,text,priority:document.getElementById('uTaskPri').value,cat:document.getElementById('uTaskCat').value,done:false,userId:currentUser.id,time});
+  document.getElementById('uTaskInp').value='';
+  save();renderUser();
+}
+
+function userToggle(id){const t=TASKS.find(t=>t.id===id);if(t)t.done=!t.done;save();renderUser();}
+function userDel(id){TASKS=TASKS.filter(t=>t.id!==id);save();renderUser();}
+function setUFilter(f,btn){uFilter=f;document.querySelectorAll('.f-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderUser();}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+load();
+</script>
+</body>
+</html>
